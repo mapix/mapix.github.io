@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("blog.theme");
+        if (t === "dark" || t === "light") {
+          document.documentElement.setAttribute("data-theme", t);
+          var m = document.querySelector('meta[name="color-scheme"]');
+          if (m) m.content = t;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>水池、进化与折叠：2027 AI Native 的守正出奇 — Notes &amp; Essays</title>
+  <meta name="description" content="告别“AI 干多少、人干多少”的 2026 旧题，提出面向 2027 的统一 AI Native 业务架构：80% 运维型水池由可迭代自主 Agent 与 Swarm 守正接管；核心策略统一建模为优化问题，把科研级进化思维拉进日常业务出奇突破；落地时从终态倒推折叠工作流，把 A→B→C 重塑为 AB→可选审核反馈→自动闭环。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Noto+Serif+SC:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-paper: #f6f2ea;
+      --bg-elevated: #efeae0;
+      --ink: #191816;
+      --ink-secondary: #4a4640;
+      --ink-muted: #787167;
+      --rule: #d8d0c1;
+      --rule-strong: #191816;
+      --accent: #9e3321;
+
+      --font-serif: "Newsreader", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+
+      --measure: 68ch;
+      --wrap: 1120px;
+      accent-color: var(--accent);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-paper: #161513;
+      --bg-elevated: #1f1d1a;
+      --ink: #eae4d9;
+      --ink-secondary: #b9b1a3;
+      --ink-muted: #8a8275;
+      --rule: #2e2b26;
+      --rule-strong: #eae4d9;
+      --accent: #e06b55;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-paper: #161513;
+        --bg-elevated: #1f1d1a;
+        --ink: #eae4d9;
+        --ink-secondary: #b9b1a3;
+        --ink-muted: #8a8275;
+        --rule: #2e2b26;
+        --rule-strong: #eae4d9;
+        --accent: #e06b55;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(16.5px, 1.05vw + 13px, 18.5px);
+      line-height: 1.88;
+      background: var(--bg-paper);
+      color: var(--ink);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    ::selection {
+      background: rgba(158, 51, 33, 0.18);
+    }
+
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip-path: inset(50%) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 999;
+      width: auto !important;
+      height: auto !important;
+      clip-path: none !important;
+      padding: 8px 14px;
+      background: var(--ink);
+      color: var(--bg-paper);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      border-radius: 4px;
+      text-decoration: none;
+    }
+
+    /* Reading Progress Strip */
+    .reading-strip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--bg-paper) 92%, transparent);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+      transform: translateY(-100%);
+      transition: transform 0.22s ease;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .reading-strip.is-visible {
+      transform: translateY(0);
+    }
+    .reading-strip-inner {
+      max-width: var(--wrap);
+      margin: 0 auto;
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .reading-strip-title {
+      color: var(--ink);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .reading-strip-bar {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.08s linear;
+    }
+
+    /* Site Header */
+    header.site-header {
+      max-width: var(--wrap);
+      margin: 0 auto;
+      padding: 26px 24px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-sans);
+    }
+    .site-brand {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .site-nav a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+    .site-nav a:hover {
+      color: var(--ink);
+    }
+    .site-nav a:focus-visible,
+    .site-brand:focus-visible,
+    .toc-list a:focus-visible,
+    .post-content a:focus-visible,
+    nav.series-nav a:focus-visible,
+    footer.post-footer a:focus-visible,
+    .theme-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .theme-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      min-block-size: 28px;
+      min-inline-size: 28px;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .theme-btn:hover {
+      border-color: var(--ink);
+    }
+
+    /* Main Layout Grid */
+    main.layout {
+      max-width: var(--wrap);
+      margin: 0 auto;
+      padding: clamp(32px, 5vw, 60px) 24px 96px;
+      display: grid;
+      grid-template-columns: 204px minmax(0, var(--measure)) 1fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      main.layout {
+        grid-template-columns: minmax(0, var(--measure));
+        justify-content: center;
+      }
+      aside.toc-rail {
+        display: none;
+      }
+    }
+
+    /* Left Rail TOC */
+    aside.toc-rail {
+      position: sticky;
+      top: 64px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      line-height: 1.5;
+      padding-top: 6px;
+    }
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      scroll-target-group: auto;
+    }
+    .toc-list a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      display: block;
+      padding-left: 10px;
+      border-left: 1.5px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .toc-list a:hover {
+      color: var(--ink);
+    }
+    .toc-list a:is(:target-current, .is-active) {
+      color: var(--ink);
+      font-weight: 600;
+      border-left-color: var(--ink);
+    }
+
+    /* Article Header */
+    article.post {
+      min-width: 0;
+    }
+    header.post-header {
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--rule);
+    }
+    header.post-header h1 {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(27px, 3.6vw, 38px);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      margin: 0 0 18px;
+      color: var(--ink);
+    }
+    header.post-header h1:focus,
+    .post-section:focus {
+      outline: none;
+    }
+    dl.post-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px 32px;
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    dl.post-meta div {
+      display: flex;
+      gap: 8px;
+    }
+    dl.post-meta dt {
+      color: var(--ink-muted);
+    }
+    dl.post-meta dd {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    /* Prose */
+    .post-section {
+      scroll-margin-top: 64px;
+    }
+    .post-content p {
+      margin: 0 0 1.35em;
+    }
+    .post-content h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 2.7vw, 27px);
+      font-weight: 700;
+      line-height: 1.32;
+      margin: 2.35em 0 0.85em;
+      padding-top: 0.7em;
+      border-top: 1px solid var(--rule);
+      color: var(--ink);
+    }
+    .post-content strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .post-content a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-color: var(--rule-strong);
+      text-underline-offset: 3px;
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+    .post-content a:hover {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
+    .post-content code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: var(--bg-elevated);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      padding: 0.1em 0.36em;
+      color: var(--ink);
+    }
+    .post-content ul,
+    .post-content ol {
+      margin: 0 0 1.45em;
+      padding-left: 1.35em;
+    }
+    .post-content li {
+      margin-bottom: 0.72em;
+    }
+
+    /* Editorial Comparison Table */
+    .table-wrap {
+      margin: 1.9em -20px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--bg-paper);
+    }
+    @media (max-width: 780px) {
+      .table-wrap {
+        margin: 1.6em 0;
+      }
+    }
+    .post-content table {
+      width: 100%;
+      min-width: 600px;
+      border-collapse: collapse;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+    .post-content thead th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--bg-elevated);
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--rule);
+      white-space: nowrap;
+    }
+    .post-content tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+    }
+    .post-content tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .post-content thead th.col-highlight,
+    .post-content tbody td.col-highlight {
+      background: color-mix(in srgb, var(--accent) 6%, var(--bg-paper));
+      color: var(--ink);
+    }
+    .post-content thead th.col-highlight {
+      background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
+    }
+
+    /* Museum Painting Figures */
+    figure.editorial-figure {
+      margin: 2.1em -20px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    @media (max-width: 780px) {
+      figure.editorial-figure {
+        margin: 1.7em 0;
+      }
+    }
+    figure.editorial-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      transition: filter 0.2s ease;
+    }
+    :root[data-theme="dark"] figure.editorial-figure img {
+      filter: brightness(0.92) contrast(1.02);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) figure.editorial-figure img {
+        filter: brightness(0.92) contrast(1.02);
+      }
+    }
+    figure.editorial-figure figcaption {
+      margin-top: 10px;
+      padding: 0 4px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+    }
+
+    /* Post Series Nav */
+    nav.series-nav {
+      margin-top: 44px;
+      padding-top: 24px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+    nav.series-nav a {
+      color: var(--ink);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+    nav.series-nav a:hover {
+      color: var(--accent);
+    }
+
+    /* Footer */
+    footer.post-footer {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.72;
+      color: var(--ink-muted);
+    }
+    footer.post-footer a {
+      color: var(--ink-secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    footer.post-footer a:hover {
+      color: var(--accent);
+    }
+    .end-mark {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.15em;
+      color: var(--ink-muted);
+      margin-bottom: 24px;
+    }
+
+    @page {
+      size: A4;
+      margin: 18mm 18mm 20mm 18mm;
+    }
+    @media print {
+      :root {
+        --bg-paper: #ffffff;
+        --bg-elevated: #f5f2eb;
+      }
+      html, body {
+        background: #ffffff !important;
+        font-size: 11.5pt;
+        line-height: 1.75;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .reading-strip,
+      header.site-header,
+      aside.toc-rail,
+      nav.series-nav {
+        display: none !important;
+      }
+      main.layout {
+        display: block;
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+      article.post {
+        max-width: 100%;
+      }
+      figure.editorial-figure,
+      .table-wrap {
+        margin: 1.4em 0;
+      }
+      .post-content h2 {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <a href="#post-title" class="skip-link visually-hidden">跳至正文</a>
+
+  <div class="reading-strip" id="reading-strip" aria-hidden="true">
+    <div class="reading-strip-inner">
+      <span class="reading-strip-title">水池、进化与折叠：2027 AI Native 的守正出奇</span>
+      <span id="reading-progress-label">0%</span>
+    </div>
+    <div class="reading-strip-bar" id="reading-bar"></div>
+  </div>
+
+  <header class="site-header">
+    <a class="site-brand" href="index.html">Notes &amp; Essays</a>
+    <nav class="site-nav" aria-label="站点与章节">
+      <a href="index.html">全部文章</a>
+      <a href="#sec-01">守正捞水</a>
+      <a href="#sec-02">出奇进化</a>
+      <a href="#sec-03">流程折叠</a>
+      <a href="#sec-04">架构之上</a>
+      <button type="button" class="theme-btn" id="theme-toggle">
+        <span class="visually-hidden">切换明暗主题，当前 </span><span id="theme-label">LIGHT</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="layout" id="post-top">
+    <aside class="toc-rail" aria-label="文章目录">
+      <ul class="toc-list" id="toc-list" role="list">
+        <li><a href="#intro" class="is-active" aria-current="true">引子</a></li>
+        <li><a href="#sec-01">守正：80% 是满池捞水，把业务责任交接给自主 Agent 与 Swarm</a></li>
+        <li><a href="#sec-02">出奇：万物皆可优化，把进化思维拉出科研象牙塔</a></li>
+        <li><a href="#sec-03">折叠：别给 A -&gt; B -&gt; C 贴补丁，从终态倒推重写工作流</a></li>
+        <li><a href="#sec-04">尾声：人从接力棒里退出来，站到架构之上</a></li>
+      </ul>
+    </aside>
+
+    <article class="post">
+      <header class="post-header">
+        <h1 id="post-title" tabindex="-1">水池、进化与折叠：2027 AI Native 的守正出奇</h1>
+        <dl class="post-meta">
+          <div>
+            <dt>发布于</dt>
+            <dd><time datetime="2026-12-22">2026 年 12 月 22 日</time></dd>
+          </div>
+          <div>
+            <dt>阅读时间</dt>
+            <dd>5 分钟 · 含 5 幅馆藏画作</dd>
+          </div>
+          <div>
+            <dt>系列</dt>
+            <dd>#14</dd>
+          </div>
+        </dl>
+      </header>
+
+      <div class="post-content">
+        <section class="post-section" id="intro" tabindex="-1">
+          <p>2026 年，行业讨论 AI 转型时最爱问一道分蛋糕题：“AI 该干多少活，人该干多少活？”</p>
+
+          <p>站在年底眺望 2027，这已经是一道过时的老问题。在旧流程里切分人机比例，换来的只是局部降本，搭不出真正的代差。跳出具体行业表象——无论是游戏发行、广告变现还是电商履约——绝大多数业务的 AI Native 转型，其实都可以收拢进同一套底层架构。用古典战略来命名，它是 <strong>“守正出奇”在 AI Native 时代的特别体现</strong>，再配上一条落地时的铁律：<strong>工作流折叠</strong>。</p>
+
+          <p>三根柱子撑起整座大厦：<strong>80% 的运维型底盘，是满池捞水，靠可迭代的自主 Agent 与 Swarm 接管责任去“守正”；核心增长与策略，统一建模为优化问题、把科研级的进化思维拉进日常业务去“出奇”；落到执行时，拒绝给旧链条贴 AI 补丁，而是从终态倒推，把 <code>A -&gt; B -&gt; C</code> 直接折叠重塑。</strong></p>
+
+          <figure class="editorial-figure">
+            <img src="assets/an-00-canaletto-grand-canal.jpg" alt="Canaletto, The Grand Canal in Venice from Palazzo Flangini to Campo San Marcuola (c. 1738)" width="1600" height="956" fetchpriority="high">
+            <figcaption>Canaletto，《The Grand Canal in Venice from Palazzo Flangini to Campo San Marcuola》（威尼斯大运河，约 1738，洛杉矶保罗·盖蒂博物馆藏）。两岸砖石宫殿连成稳固的河道骨架，宽阔水面上大小贡多拉各循水势灵活穿梭。</figcaption>
+          </figure>
+        </section>
+
+        <section class="post-section" id="sec-01" tabindex="-1">
+          <h2>守正：80% 是满池捞水，把业务责任交接给自主 Agent 与 Swarm</h2>
+
+          <p>如果按“上界是否可知”给一家公司的日常运转画一刀，大约 <strong>80% 的业务工作本质上都是运维性质的</strong>。</p>
+
+          <p>何为运维性质的工作？最贴切的画面是一口<strong>已经蓄满水的水池子</strong>——100 分的理论上界清清楚楚摆在那里，考的不是你能不能凭空造出一片新海，而是能不能减少渗漏、消灭盲区，把更高比例的水稳稳捞出来。游戏的日常 LiveOps、广告变现的监控与告警、大促值守与异常熔断，本质上全都是在 100 分的池子里捞水。</p>
+
+          <p>这八成工作之所以常年拖住团队最精锐的精力，是因为池壁上布满动态长尾裂缝：上百个地区、几十家广告网络（ADN）、数十个客户端版本与滚动上线的活动配置。传统静态脚本只能盯住几条粗线条阈值，兜不住长尾细缝里的静默掉价或配置错位；全压回真人手里，又受限于人类的作息、并发带宽与注意力衰减，永远只能接受隐性渗漏。</p>
+
+          <p>我们在 <a href="06-rights-and-duties-of-agents.html">#06 各归其位：Agent 的权责分化与人机边界</a> 里聊过<strong>业务域 Agent</strong>——它不依附于流动的员工，而是像守望塔一样常驻在一块业务上，守住统一口径与连续记忆。面向 2027 的守正架构，核心不再是“给运营配个查数副驾驶”，而是<strong>把这 80% 运维业务的日常责任，从人手里正式交接给可迭代的自主 Agent</strong>：</p>
+
+          <ul>
+            <li><strong>边界清晰的单域水池</strong>，由常驻的业务域 Agent 7×24 小时独立接管，按节拍巡检长尾切片、交叉核对版本与口径；</li>
+            <li><strong>跨系统强耦合的复杂水池</strong>（如大型游戏 LiveOps 或全球多渠道变现体系），单兵 Agent 很快会撞上上下文熵增与盲区，必须像 <a href="03-from-single-agent-to-swarm.html">#03</a> 与 <a href="13-swarm-as-super-agent-with-side-chat.html">#13 决策与交付分离</a> 里那样演进为 <strong>Agent Swarm</strong>——监测哨兵、归因侦探、验证裁判、执行协调者与常驻只读 <code>watchdog</code> 各司其职，在共享黑板上闭环运转。</li>
+          </ul>
+
+          <figure class="editorial-figure">
+            <img src="assets/an-01-ruisdael-watermills.jpg" alt="Jacob van Ruisdael, Two Watermills and an Open Sluice (1653)" width="1600" height="1271" loading="lazy">
+            <figcaption>Jacob van Ruisdael，《Two Watermills and an Open Sluice》（两座水磨与敞开的水闸，1653，洛杉矶保罗·盖蒂博物馆藏）。石堤蓄住上游来水，木闸敞开处激起白浪，两具水轮稳稳接住每一股落差。</figcaption>
+          </figure>
+
+          <p>这套责任接管立得住，全靠两根钉子：<strong>第一是“可迭代”</strong>，传统规则脚本上线即老化，而自主 Agent / Swarm 把每一次漏报与人工审核批注直接沉淀回技能库、评估集与工具链，让捞水比例随时间从 80 分自动爬坡逼近 98 分；<strong>第二是“确定性护栏”</strong>，权限红线、资金流量熔断、数据完结水位与归因守恒必须用确定性代码乃至 <a href="07-formal-verification-in-the-ai-era.html">#07</a> 的形式化验证焊死，模型才能在安全边界里放手值守。</p>
+        </section>
+
+        <section class="post-section" id="sec-02" tabindex="-1">
+          <h2>出奇：万物皆可优化，把进化思维拉出科研象牙塔</h2>
+
+          <p>守正兜住 80% 的存量底盘，真正拉开竞争代差、推高业务天花板的，是剩下的 <strong>出奇</strong>。</p>
+
+          <p>撕掉“投放”、“商业化”、“增长”这些部门标签，绝大多数非运维类的核心商业难题，都可以统一抽象为同一类数学问题——<strong>优化问题（Optimization Problem）</strong>。广告出价、买量投放策略、游戏数值与礼包定价、核心留存路径，没有哪一个能靠拍脑袋一次写出全局最优解；它们共同的解法，是在高维动态空间里<strong>通过多次重复尝试获取反馈，持续择优逼近</strong>。</p>
+
+          <p>顺着反馈信号的密度，商业里的优化问题自然铺开成一条<strong>样本密度光谱</strong>：</p>
+
+          <ul>
+            <li><strong>样本极度密集的场景 → 走专业的数据算法优化。</strong> 每天上亿次曝光、点击与转化，梯度清晰、统计显著，行业早已衍生出极其成熟的专精武器——推荐系统、CTR/CVR 预估、RTB 实时竞价与多臂老虎机。这部分继续作为高频微观压榨的精密引擎，由 Agent 接管特征与实验编排即可跑得更锋利。</li>
+            <li><strong>样本稀疏、结构离散的场景 → 走进化算法与进化思维。</strong> 商业里还有大量杠杆极高、却根本喂不饱深度学习模型的难题：新市场的买量破局、全新的出价公式结构、跨周期活动与定价组合、产品冷启动路径。它们反馈周期长、评估昂贵、解空间非连续，和科学界的<strong>药物靶点发现</strong>如出一辙——靠梯度下降走不通，必须靠<strong>进化算法</strong>：维护保持多样性的候选种群，通过定向变异与杂交生成新代，用适应度函数实测筛选，淘汰劣解、保留精英、跨代繁衍。</li>
+          </ul>
+
+          <figure class="editorial-figure">
+            <img src="assets/an-02-church-heart-of-andes.jpg" alt="Frederic Edwin Church, The Heart of the Andes (1859)" width="1600" height="876" loading="lazy">
+            <figcaption>Frederic Edwin Church，《The Heart of the Andes》（安第斯山之心，1859，纽约大都会艺术博物馆藏）。与《物种起源》同年完成的画作，在一幅画框里铺开从热带密林、温带谷地到雪顶高峰的层叠生境，万物在稠密与稀疏之间各自演化。</figcaption>
+          </figure>
+
+          <p>过去一提用进化思维推业务优化，大家总觉得那是顶级科研机构才玩得起的重武器。这和我们在 <a href="07-formal-verification-in-the-ai-era.html">#07 用数学给概率兜底</a> 里科普过的<strong>形式化验证</strong>完全是同一段历史：过去之所以只流行于学术界，不是业务不需要，而是智力门槛和人力成本太高——传统遗传算法只会盲目随机翻转基因位，在复杂商业规则里一万次变异几乎全是废案；靠顶尖策略专家手工推演化，一个月也走不动两三代。</p>
+
+          <p><strong>到了 AI 时代，这道智力瓶颈彻底消失了。</strong></p>
+
+          <p>大模型本身就是一台极廉价的<strong>语义级定向变异器与交叉器</strong>。它能读懂上一代实验的真实归因、理解业务逻辑，把 A 方案的出价节奏与 B 方案的人群分层有逻辑地杂交，对低效环节做结构性变异，同时刻意保留少量高探索分支防止陷入局部最优；再由仿真沙盒或小流量灰度充当冷酷的适应度裁判，7×24 小时滚完几百代自然选择。</p>
+
+          <p>就像形式化验证正在变成日常软件工程的安全带一样，<strong>把进化思维落地到日常业务优化，如今已无智力障碍。</strong> 更关键的是，守正与出奇在此处咬合成一座飞轮：守正侧的运维 Agent 为进化提供干净、低延迟的真实反馈与熔断护栏；出奇侧演化出的优胜策略一旦验证稳定，立刻固化移交给守正体系——<strong>守正托住出奇的底线，出奇不断把守正的 100 分水池子撑大。</strong></p>
+        </section>
+
+        <section class="post-section" id="sec-03" tabindex="-1">
+          <h2>折叠：别给 <code>A -&gt; B -&gt; C</code> 贴补丁，从终态倒推重写工作流</h2>
+
+          <p>守正与出奇立住了骨架，但面向 2027 真正落地时，还有一道决定成败的思想分水岭：<strong>必须认清 AI Native 的本质是革新工作流。</strong></p>
+
+          <p>如果一条旧业务链是 <code>A -&gt; B -&gt; C</code>，你只是给 B 环节套上大模型，让运营查数快三倍、写报告快五倍——这顶多算<strong>人级别</strong>的 AI 提效，远远算不上<strong>业务级别</strong>的 AI Native。绝大多数 <code>A -&gt; B -&gt; C</code> 的三段式流程，并非源于业务的物理必然，而是迁就当年人脑带宽狭窄、技能割裂、跨部门传话的历史妥协。</p>
+
+          <p><strong>业务级别的 AI Native，必须彻底反过来想</strong>：忘掉旧部门墙，先问——如果整套业务解决方案生来就是 AI Native，它的工作流应该长成什么样？原本的 <code>A -&gt; B -&gt; C</code>，是不是应该直接折叠成 <code>AB -&gt; C</code> 甚至全新闭环？</p>
+
+          <figure class="editorial-figure">
+            <img src="assets/an-03-turner-fighting-temeraire.jpg" alt="J. M. W. Turner, The Fighting Temeraire (1839)" width="1600" height="1188" loading="lazy">
+            <figcaption>J. M. W. Turner，《The Fighting Temeraire》（被拖去解体的无畏号战舰，1839，伦敦国家美术馆藏）。落日余晖里，巍峨的旧式三桅帆船正被体型紧凑、吞吐黑烟的蒸汽拖船牵离航道——新动力从不是旧甲板上的一块补丁。</figcaption>
+          </figure>
+
+          <p>拿一个最切实的例子来看——<strong>变现运维</strong>：</p>
+
+          <ul>
+            <li><strong>旧工作流（人本位三段串行）</strong>：<code>技术监控告警 → 运营排查归因 → 运营组织内外行动</code>。技术只管在阈值击穿时吐一条干瘪告警；运营半夜被吵醒，花几十分钟翻后台、排误报、找根因；查清后再人肉拉研发群、找广告平台客户经理建工单、盯恢复。三段之间全是等待税与人工胶水。</li>
+            <li><strong>AI Native 新工作流（终态倒推折叠）</strong>：<code>AI 监控告警归因 → 运营可选审核反馈 → 自动组织内外部行动</code>。</li>
+          </ul>
+
+          <p>这一行箭头的折叠，藏着三次质变：<strong>第一，A 与 B 物理合体为 <code>AB</code></strong>，告别“半成品裸告警”，业务域 Agent / Swarm 在捕捉异动的同一秒完成完结水位校验、多维下钻与历史对照，做到“告警即归因”；<strong>第二，人退出必经的串行瓶颈</strong>，变成旁路上的“可选审核与反馈节点”——低风险按护栏自动推进，高风险扫一眼证据包拍板，而每一次人工修正都反过来校准迭代系统；<strong>第三，C 升格为自动组织内外部行动</strong>，协同 Agent 与数字员工按权限自动提研发单、发合作方标准沟通单据并挂上 Watchdog 盯到恢复结案。</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>旧业务架构</th>
+                  <th>人级别 AI 补丁（2026）</th>
+                  <th class="col-highlight">业务级别 AI Native（2027）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>守正（80% 运维）</strong></td>
+                  <td>固定阈值脚本 + 人肉值守</td>
+                  <td>配查数与报表副驾驶</td>
+                  <td class="col-highlight"><strong>可迭代自主 Agent / Swarm 接管责任 + 确定性护栏</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>出奇（20% 优化）</strong></td>
+                  <td>专精算法 + 专家拍脑袋</td>
+                  <td>AI 辅助写文案、做零散分析</td>
+                  <td class="col-highlight"><strong>密集端跑专精算法，稀疏端跑 AI 进化搜索</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>工作流拓扑</strong></td>
+                  <td><code>A -&gt; B -&gt; C</code></td>
+                  <td><code>A -&gt; B(AI) -&gt; C</code></td>
+                  <td class="col-highlight"><strong><code>AB(AI) -&gt; 可选审核反馈 -&gt; 自动内外行动</code></strong></td>
+                </tr>
+                <tr>
+                  <td><strong>人的位置</strong></td>
+                  <td>必经工人与跨部门胶水</td>
+                  <td>更快的操作员</td>
+                  <td class="col-highlight"><strong>定上界、写适应度函数、校准反馈与拍板的架构师</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="post-section" id="sec-04" tabindex="-1">
+          <h2>尾声：人从接力棒里退出来，站到架构之上</h2>
+
+          <p>历史上蒸汽机刚普及的头几十年，很多工厂只是把蒸汽机装进原本靠水车驱动的多层旧厂房，用一根笨重主轴传动，效率提升有限；直到电力出现，人们推倒旧厂房、按独立电机重新把车间摊平成流畅流水线，现代制造业的生产力才真正爆发（类似的结构换代我们在 <a href="12-allocating-the-allocators.html">#12 配置“配置者”</a> 里也拆过）。</p>
+
+          <figure class="editorial-figure">
+            <img src="assets/an-04-bierstadt-sierra-nevada.jpg" alt="Albert Bierstadt, Among the Sierra Nevada, California (1868)" width="1600" height="960" loading="lazy">
+            <figcaption>Albert Bierstadt，《Among the Sierra Nevada, California》（内华达山脉之间，1868，华盛顿史密森尼美国艺术博物馆藏）。阳光破云洒向雪峰与飞瀑，千流汇入山脚一面澄澈静湖，高处的开阔与低处的安宁互为映照。</figcaption>
+          </figure>
+
+          <p>2026 年的多数 AI 改造，还停留在把大模型接进旧厂房的主轴上；面向 2027，当你用<strong>守正（80% 水池由自主 Agent / Swarm 接管）</strong>、<strong>出奇（专精算法与 AI 进化思维双端寻优）</strong>、以及<strong>工作流折叠（从终态倒推重写动线）</strong>把业务重新架起，“AI 做多少、人做多少”这道老问题便不攻自破。</p>
+
+          <p>人并没有变轻，而是第一次彻底退出了“盯盘、排查、催办”的串行接力棒，站到了真正属于人的架构层上：<strong>定义每一口水池的口径与底线，设计每一台进化引擎的适应度函数，亲手画下被折叠后的下一代工作流。</strong></p>
+        </section>
+      </div>
+
+      <nav class="series-nav" aria-label="上下篇">
+        <a href="13-swarm-as-super-agent-with-side-chat.html">&larr; #13 决策与交付分离：大型研发的 Super Agent 组织范式</a>
+        <a href="index.html">返回目录 &uarr;</a>
+      </nav>
+
+      <footer class="post-footer">
+        <div class="end-mark">— END —</div>
+        <p><em>本文相关延伸阅读见本站 <a href="03-from-single-agent-to-swarm.html">#03 多 Agent 协作演进：从单兵到 Swarm</a>、<a href="06-rights-and-duties-of-agents.html">#06 各归其位：Agent 的权责分化与人机边界</a>、<a href="07-formal-verification-in-the-ai-era.html">#07 用数学给概率兜底：AI 时代的形式化验证</a>、<a href="12-allocating-the-allocators.html">#12 配置“配置者”：从土地、资本到智能编排社会</a> 与 <a href="13-swarm-as-super-agent-with-side-chat.html">#13 决策与交付分离：大型研发的 Super Agent 组织范式</a>。文中 5 幅公版馆藏画作依次引自卡纳莱托、雅各布·范·雷斯达尔、弗雷德里克·埃德温·丘奇、约瑟夫·马洛德·威廉·透纳与阿尔伯特·比尔施塔特。</em></p>
+      </footer>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      /* 1. Theme Toggle, color-scheme meta & cross-tab sync */
+      var root = document.documentElement;
+      var btn = document.getElementById("theme-toggle");
+      var label = document.getElementById("theme-label");
+      var metaScheme = document.querySelector('meta[name="color-scheme"]');
+      var darkMql = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function getStoredTheme() {
+        try {
+          var v = localStorage.getItem("blog.theme");
+          return v === "dark" || v === "light" ? v : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function syncThemeUI(stored) {
+        var resolved = stored || (darkMql.matches ? "dark" : "light");
+        if (stored) {
+          root.setAttribute("data-theme", stored);
+          if (metaScheme) metaScheme.content = stored;
+        } else {
+          root.removeAttribute("data-theme");
+          if (metaScheme) metaScheme.content = "light dark";
+        }
+        label.textContent = resolved.toUpperCase();
+      }
+
+      syncThemeUI(getStoredTheme());
+
+      darkMql.addEventListener("change", function () {
+        if (!getStoredTheme()) syncThemeUI(null);
+      });
+
+      window.addEventListener("storage", function (ev) {
+        if (ev.key === "blog.theme") {
+          var next = ev.newValue === "dark" || ev.newValue === "light" ? ev.newValue : null;
+          syncThemeUI(next);
+        }
+      });
+
+      btn.addEventListener("click", function () {
+        var stored = getStoredTheme();
+        var currentRendered = stored || (darkMql.matches ? "dark" : "light");
+        var target = currentRendered === "dark" ? "light" : "dark";
+        var sysTheme = darkMql.matches ? "dark" : "light";
+        if (target === sysTheme) {
+          try { localStorage.removeItem("blog.theme"); } catch (e) {}
+          syncThemeUI(null);
+        } else {
+          try { localStorage.setItem("blog.theme", target); } catch (e) {}
+          syncThemeUI(target);
+        }
+      });
+
+      /* 2. Reading Progress Strip & Scrollspy */
+      var strip = document.getElementById("reading-strip");
+      var bar = document.getElementById("reading-bar");
+      var progressLabel = document.getElementById("reading-progress-label");
+      var sections = [
+        "intro",
+        "sec-01", "sec-02", "sec-03", "sec-04"
+      ].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      var tocLinks = Array.prototype.slice.call(document.querySelectorAll("#toc-list a"));
+      var supportsScrollTargetGroup = typeof CSS !== "undefined" && CSS.supports && CSS.supports("scroll-target-group: auto");
+
+      function updateProgress() {
+        var scrollTop = window.scrollY || document.documentElement.scrollTop;
+        var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = docHeight > 0 ? Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100))) : 0;
+        if (scrollTop > 220) strip.classList.add("is-visible");
+        else strip.classList.remove("is-visible");
+        bar.style.width = pct + "%";
+        progressLabel.textContent = pct + "%";
+
+        if (!supportsScrollTargetGroup) {
+          var currentSectionId = "intro";
+          for (var i = 0; i < sections.length; i++) {
+            if (sections[i].getBoundingClientRect().top <= 160) {
+              currentSectionId = sections[i].id;
+            }
+          }
+          tocLinks.forEach(function (link) {
+            var active = link.getAttribute("href") === "#" + currentSectionId;
+            link.classList.toggle("is-active", active);
+            link.setAttribute("aria-current", active ? "true" : "false");
+          });
+        }
+      }
+
+      if (supportsScrollTargetGroup) {
+        function syncNativeAriaCurrent() {
+          var currentLink = document.querySelector("#toc-list a:target-current");
+          tocLinks.forEach(function (link) {
+            var active = link === currentLink;
+            link.classList.remove("is-active");
+            link.setAttribute("aria-current", active ? "true" : "false");
+          });
+        }
+        syncNativeAriaCurrent();
+        document.addEventListener("scrollend", syncNativeAriaCurrent, { passive: true });
+      }
+
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      updateProgress();
+    })();
+  </script>
+</body>
+</html>
